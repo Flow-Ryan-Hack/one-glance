@@ -21,6 +21,15 @@ git clone https://github.com/Flow-Ryan-Hack/one-glance.git
 
 Start a new session. The mode is on. Switch it off with `/output-style default`.
 
+**Claude Code on the web** (cloud sessions) starts in a fresh container and never sees your `~/.claude`. Install into the repository instead and commit the result:
+
+```sh
+./one-glance/claude-code/install.sh --project path/to/your-repo
+cd path/to/your-repo && git add .claude && git commit -m "Add one-glance"
+```
+
+Every new session on that repo then starts in one-glance, for everyone who works on it.
+
 No git? Download the [latest release](https://github.com/Flow-Ryan-Hack/one-glance/releases/latest) as a zip, unpack it and run `claude-code/install.sh`.
 
 ## What it does
