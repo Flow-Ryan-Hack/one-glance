@@ -19,6 +19,9 @@ STATE = HOME / ".claude" / "one-glance"
 MAX_WORDS = 150
 MAX_LINES = 25
 MAX_FIRST_LINE = 25
+EXPL_MIN, EXPL_MAX = 5, 10  # sentences in the Explained paragraph
+EXPL_SENTENCE_WORDS = 20    # ASD-STE100 limit for one sentence
+CARD_FROM_WORDS = 40        # shorter answers are one-liners and need no paragraph
 
 TEXT = {
     "en": {
@@ -28,6 +31,9 @@ TEXT = {
         "preamble": "opens with narration, not the answer",
         "closing": "ends with an offer",
         "hedge": "hedging spread out",
+        "noexpl": "no Explained paragraph",
+        "expln": "Explained has {n} sentences (target {min}–{max})",
+        "expllong": "Explained: {n} sentences over {max} words",
     },
     "de": {
         "words": "{n} Wörter (Ziel ≤{max})",
@@ -36,6 +42,9 @@ TEXT = {
         "preamble": "Einstieg erzählt statt antwortet",
         "closing": "Schluss bietet an statt endet",
         "hedge": "Unsicherheit verstreut",
+        "noexpl": "Erklär-Absatz fehlt",
+        "expln": "Erklär-Absatz hat {n} Sätze (Ziel {min}–{max})",
+        "expllong": "Erklär-Absatz: {n} Sätze über {max} Wörter",
     },
 }
 T = TEXT.get(os.environ.get("ONE_GLANCE_LANG", "en").lower()[:2], TEXT["en"])
@@ -100,10 +109,48 @@ def last_answer(data):
     return ""
 
 
+EXPL_LABEL = re.compile(r"^\s*[*_]{0,2}(explained|erklärt|erklärung|in plain words)\b[*_:\s]*", re.I)
+STRUCT = re.compile(r"^\s*([-*+•✓⚠✗▶|#>]|\d+[.)]\s|\*\*▶|status\b|stand\b|details?:)", re.I)
+ABBREV = re.compile(r"\b(z\. ?B|d\. ?h|u\. ?a|e\.g|i\.e|ca|bzw|vs|etc|Nr|No|approx)\.$", re.I)
+
+
+def sentences(paragraph):
+    """Splits a paragraph into sentences. Decimals and common abbreviations do not split."""
+    out, start = [], 0
+    for m in re.finditer(r"[.!?…]+[\"'“”)]*\s+(?=[A-ZÄÖÜ0-9„“\"'(])", paragraph):
+        if ABBREV.search(paragraph[start:m.start() + 1]):
+            continue
+        out.append(paragraph[start:m.end()].strip())
+        start = m.end()
+    tail = paragraph[start:].strip()
+    if tail:
+        out.append(tail)
+    return out
+
+
+def explanation(lines):
+    """Finds the Explained paragraph: the labelled line, else the longest plain prose line."""
+    for i, line in enumerate(lines):
+        if EXPL_LABEL.match(line):
+            return i, EXPL_LABEL.sub("", line, count=1)
+    best = None
+    for i, line in enumerate(lines[1:], start=1):
+        if STRUCT.match(line):
+            continue
+        n = len(sentences(line))
+        if n >= 3 and (best is None or n > best[2]):
+            best = (i, line, n)
+    return (best[0], best[1]) if best else (None, "")
+
+
 def score(text):
     prose = re.sub(r"```.*?```", "", text, flags=re.S)
     lines = [l for l in prose.splitlines() if l.strip()]
-    words = len(re.findall(r"\w+", prose))
+    total = len(re.findall(r"\w+", prose))
+    at, expl = explanation(lines)
+    expl_sentences = sentences(expl)
+    # the paragraph has its own limit, so it does not count against the card
+    words = total - len(re.findall(r"\w+", lines[at])) if at is not None else total
     first = lines[0] if lines else ""
     misses = []
     if words > MAX_WORDS:
@@ -118,7 +165,17 @@ def score(text):
         misses.append(T["closing"])
     if len(HEDGE.findall(prose)) > 3:
         misses.append(T["hedge"])
-    return {"words": words, "lines": len(lines), "misses": misses}
+    if at is None:
+        if total > CARD_FROM_WORDS:
+            misses.append(T["noexpl"])
+    else:
+        n = len(expl_sentences)
+        if not EXPL_MIN <= n <= EXPL_MAX:
+            misses.append(T["expln"].format(n=n, min=EXPL_MIN, max=EXPL_MAX))
+        too_long = sum(1 for s in expl_sentences if len(re.findall(r"\w+", s)) > EXPL_SENTENCE_WORDS)
+        if too_long:
+            misses.append(T["expllong"].format(n=too_long, max=EXPL_SENTENCE_WORDS))
+    return {"words": words, "lines": len(lines), "explained": len(expl_sentences), "misses": misses}
 
 
 def main():
@@ -142,7 +199,8 @@ def main():
             print(
                 "one-glance: Your last answer failed the five-second test ("
                 + ", ".join(misses)
-                + "). Keep this answer to the glance card: answer in line 1, max 150 words, "
+                + "). Keep this answer to the glance card: answer in line 1, card max 150 words, "
+                "one Explained paragraph of 5-10 sentences (max 20 words each, Simplified Technical English), "
                 "decision marked, no preamble, no closing offer."
             )
         return

@@ -7,8 +7,9 @@ Every answer must pass the five-second test: after five seconds the reader knows
 
 - Line 1 is the answer, starting with the topic. No preamble, no "great question".
 - Then 0–3 findings, one per line: ✓ done · ⚠ needs attention · ✗ failed.
+- Then one paragraph "Explained:" with 5–10 sentences in Simplified Technical English (ASD-STE100): what the result means, why, what follows, what is not sure. Max 20 words and one topic per sentence, active voice, simple tenses. No repeat of the lines above.
 - If the reader must decide or act: one bold line "▶ You: <question>" at the end, recommendation first.
-- Under 150 words by default. Detail goes behind a link or a follow-up.
+- Card under 150 words, plus the paragraph. Detail goes behind a link or a follow-up.
 - Table for comparisons, numbered list for sequences, numbers instead of adjectives.
 - Uncertainty once. No echo, no narration of what you did, no closing offers.
 - Sentences under 20 words, active voice, one name per thing.

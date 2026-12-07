@@ -8,7 +8,7 @@ Length, format and medium are tools. The glance is the goal.
 <p align="center">
   <img src="docs/before-after.png" width="640" alt="Same prompt in Claude Code: the default answer has 321 words, the one-glance answer 113 words with a timeline and one decision">
 </p>
-<p align="center"><sub>Same prompt, real Claude Code output (German). Top: default, 321 words, about 80 s to read. Bottom: one-glance, 113 words, answer in line 1.</sub></p>
+<p align="center"><sub>Same prompt, real Claude Code output (German). Top: default, 321 words, about 80 s to read. Bottom: one-glance, 113 words, answer in line 1. The screenshot shows the card before the Explained paragraph was added.</sub></p>
 
 ## Install
 
@@ -37,23 +37,31 @@ No git? Download the [latest release](https://github.com/Flow-Ryan-Hack/one-glan
 | | |
 |---|---|
 | **Text** | Line 1 is the answer. Then up to three lines with ✓ ⚠ ✗. Then the one decision you owe. |
+| **The explanation** | One paragraph of 5–10 sentences in Simplified Technical English (ASD-STE100) tells you what the result means. |
 | **Pictures in the terminal** | Comparisons, flows, timelines and status become a diagram made of characters. The diagram replaces the prose. |
 | **Graphics as HTML** | When a picture needs more than 20 lines, colour or interaction, Claude builds a page. The chat keeps a link. |
-| **The check** | A hook scores every answer: length, preamble, closing offers, hedging. A miss shows a warning and reminds Claude before the next answer. |
+| **The check** | A hook scores every answer: length, preamble, closing offers, hedging, the explanation paragraph. A miss shows a warning and reminds Claude before the next answer. |
 
 ## The card
 
-Every answer ends in the same shape, so the eye never has to search, even in the sixth parallel session.
+Every answer ends in the same shape, so the eye never has to search, even in the sixth parallel session. The card is the five-second layer. The paragraph below the findings is the thirty-second layer.
 
 ```
 Newsletter move: Brevo pays off above 20k mails a month.
 ✓ 40 % cheaper at your volume
 ✗ No Shopify sync
 Status ▓▓▓▓▓▓▓░░░ comparison done
+
+Explained: The comparison used your real volume of 31,000 mails a month.
+At this volume, Brevo costs 59 € and your current tool costs 98 €. The
+price difference starts at 20,000 mails and increases with each step.
+Brevo has no direct connection to Shopify. Thus you must export new
+customers one time each week. The export takes approximately five minutes.
+
 ▶ You: Can you live without the Shopify sync?
 ```
 
-Why these limits: [CARD.md](CARD.md).
+Why these limits and how the paragraph is written: [CARD.md](CARD.md).
 
 ## The pictures
 
